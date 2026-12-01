@@ -5,7 +5,7 @@
   Penjelasan setiap token ada di DESIGN.md.
 */
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
   --color-latar: #ffffff;
   --color-permukaan: #f1f5f2;

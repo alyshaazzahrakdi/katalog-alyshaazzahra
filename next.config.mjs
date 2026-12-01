@@ -2,12 +2,31 @@
 const isDevelopment = process.env.NODE_ENV === "development";
 
 const nextConfig = {
+  compress: true,
   typescript: { ignoreBuildErrors: true },
   experimental: {
     agentUpgrade: "security",
   },
   async headers() {
     return [
+      {
+        source: "/icons/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/produk/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, must-revalidate" },
+        ],
+      },
       {
         source: "/sw.js",
         headers: [

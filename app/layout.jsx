@@ -1,4 +1,5 @@
 import "./globals.css";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ambilPengaturanToko } from "@/lib/toko-server";
@@ -8,6 +9,13 @@ import { FavoritProvider } from "@/components/FavoritProvider";
 import { TerakhirDilihatProvider } from "@/components/TerakhirDilihatProvider";
 import { BandingkanProvider } from "@/components/BandingkanProvider";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "600", "700", "800"],
+  display: "optional",
+  variable: "--font-plus-jakarta",
+});
 
 export async function generateMetadata() {
   const toko = await ambilPengaturanToko();
@@ -21,15 +29,7 @@ export const viewport = {
 export default async function RootLayout({ children }) {
   const toko = await ambilPengaturanToko();
   return (
-    <html lang="id" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=optional"
-        />
-      </head>
+    <html lang="id" className={plusJakartaSans.variable} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <ThemeProvider>
           <FavoritProvider>

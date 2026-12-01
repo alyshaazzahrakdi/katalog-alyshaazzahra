@@ -8,6 +8,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
 import { RECOVERY_COOKIE_NAME } from "@/lib/supabase/recovery";
 import { verifikasiCaptchaAngka } from "@/lib/captcha";
+import { ambilIdGoogleDrive } from "@/lib/foto";
 
 const BUCKET_FOTO_PRODUK = "produk";
 const UKURAN_MAKSIMAL_FOTO = 5 * 1024 * 1024;
@@ -152,13 +153,9 @@ function normalisasiUrlFoto(nilai) {
 
   try {
     const parsedUrl = new URL(url);
-    if (["drive.google.com", "docs.google.com", "lh3.googleusercontent.com", "drive.usercontent.google.com"].includes(parsedUrl.hostname)) {
-      const fileId = parsedUrl.pathname.match(/\/file\/d\/([^/]+)/)?.[1]
-        || parsedUrl.searchParams.get("id")
-        || parsedUrl.pathname.match(/\/d\/([^/]+)/)?.[1];
-      if (fileId) {
-        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1200`;
-      }
+    const fileId = ambilIdGoogleDrive(url);
+    if (fileId) {
+      return `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w1200`;
     }
 
     if (!["http:", "https:"].includes(parsedUrl.protocol)) {
