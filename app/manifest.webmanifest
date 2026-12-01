@@ -1,13 +1,45 @@
 {
-  "name": "Katalog UMKM",
-  "short_name": "Katalog",
-  "description": "Katalog produk dan pemesanan WhatsApp",
+  "id": "/",
+  "name": "Toko Beans Coffe — Katalog UMKM",
+  "short_name": "Beans Coffe",
+  "description": "Katalog produk UMKM dan pemesanan langsung melalui WhatsApp.",
+  "lang": "id",
+  "dir": "ltr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#1f6b4f",
+  "categories": ["shopping", "business"],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Produk favorit",
+      "short_name": "Favorit",
+      "description": "Lihat daftar produk favorit yang tersimpan",
+      "url": "/favorit",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Tentang toko",
+      "short_name": "Tentang",
+      "description": "Lihat alamat, jam buka, dan kontak toko",
+      "url": "/tentang",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

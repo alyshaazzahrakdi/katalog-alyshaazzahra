@@ -1,4 +1,4 @@
-const CACHE_VERSI = "katalog-umkm-v2";
+const CACHE_VERSI = "katalog-umkm-v3";
 const CACHE_STATIS = `${CACHE_VERSI}-statis`;
 const CACHE_HALAMAN = `${CACHE_VERSI}-halaman`;
 
@@ -24,10 +24,13 @@ function adalahAsetStatis(pathname) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_STATIS)
-      .then((cache) => cache.addAll(ASET_PRA_CACHE))
-      .then(() => self.skipWaiting()),
+    Promise.all([
+      caches.open(CACHE_STATIS).then((cache) => cache.addAll(ASET_PRA_CACHE)),
+      caches
+        .open(CACHE_HALAMAN)
+        .then((cache) => cache.add("/"))
+        .catch(() => {}),
+    ]).then(() => self.skipWaiting()),
   );
 });
 
