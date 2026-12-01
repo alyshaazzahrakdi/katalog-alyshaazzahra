@@ -56,7 +56,7 @@ export default async function HalamanKatalog({ searchParams }) {
       .order("created_at", { ascending: false })
       .range(awal, awal + ukuranHalaman - 1);
 
-    if (error && (error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
+    if (error && (error.code === "PGRST204" || error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
       ({ data, error } = await buatQueryProduk(kolomDasar)
         .order(urutkan === "termurah" || urutkan === "termahal" ? "harga" : "urutan", { ascending: urutkan !== "termahal" })
         .order("created_at", { ascending: false })

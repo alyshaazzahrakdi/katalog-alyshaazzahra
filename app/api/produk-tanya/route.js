@@ -52,7 +52,7 @@ export async function POST(request) {
     .eq("id", produkId)
     .eq("aktif", true)
     .maybeSingle();
-  if (error && (error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
+  if (error && (error.code === "PGRST204" || error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
     ({ data: produk, error } = await supabase
       .from("produk")
       .select("nama,harga,harga_diskon,kategori,status,stok,deskripsi")

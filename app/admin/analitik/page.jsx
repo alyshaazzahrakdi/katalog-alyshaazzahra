@@ -33,7 +33,7 @@ export default async function HalamanAnalitikAdmin({ searchParams }) {
     .select(kolomProduk)
     .order("id", { ascending: true });
 
-  if (produkError && (produkError.code === "42703" || produkError.message?.includes("terjual"))) {
+  if (produkError && (produkError.code === "PGRST204" || produkError.code === "42703" || produkError.message?.includes("terjual"))) {
     ({ data: produkData, error: produkError } = await supabase
       .from("produk")
       .select("id,nama,harga,harga_diskon,kategori,stok,status,aktif")
@@ -55,7 +55,7 @@ export default async function HalamanAnalitikAdmin({ searchParams }) {
     .limit(5000);
 
   if (kunjunganError) {
-    if (kunjunganError.code === "42P01" || kunjunganError.message?.includes("kunjungan_produk")) {
+    if (kunjunganError.code === "PGRST205" || kunjunganError.code === "42P01" || kunjunganError.message?.includes("kunjungan_produk")) {
       tabelKunjunganBelumAda = true;
     }
   } else {

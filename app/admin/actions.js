@@ -413,7 +413,7 @@ export async function tambahTerjualProdukAdmin(id, formData) {
     .maybeSingle();
 
   if (ambilError) {
-    const pesan = ambilError.code === "42703" || ambilError.message?.includes("terjual")
+    const pesan = ambilError.code === "PGRST204" || ambilError.code === "42703" || ambilError.message?.includes("terjual")
       ? "Kolom terjual belum ada di database. Jalankan docs/migrasi-terjual.sql di Supabase SQL Editor."
       : "Data produk gagal dimuat.";
     redirect(`/admin?error=${encodeURIComponent(pesan)}`);
@@ -567,7 +567,7 @@ export async function tambahProdukAdmin(formData) {
 
   if (error) {
     await hapusFotoProduk(foto?.url);
-    const pesan = error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual")
+    const pesan = error.code === "PGRST204" || error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual")
       ? "Kolom baru belum ada di database. Jalankan file migrasi SQL di folder docs/ pada Supabase SQL Editor."
       : "Produk gagal disimpan. Silakan coba lagi.";
     redirect(`/admin/produk/baru?error=${encodeURIComponent(pesan)}`);
@@ -656,7 +656,7 @@ export async function ubahProdukAdmin(id, formData) {
 
   if (error) {
     await hapusFotoProduk(fotoBaru?.url);
-    const pesan = error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual")
+    const pesan = error.code === "PGRST204" || error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual")
       ? "Kolom baru belum ada di database. Jalankan file migrasi SQL di folder docs/ pada Supabase SQL Editor."
       : "Produk gagal diubah. Silakan coba lagi.";
     redirect(`/admin/produk/${id}/ubah?error=${encodeURIComponent(pesan)}`);

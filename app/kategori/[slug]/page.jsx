@@ -21,7 +21,7 @@ export default async function HalamanKategori({ params }) {
     .eq("kategori", kategori)
     .order("urutan", { ascending: true })
     .order("created_at", { ascending: false });
-  if (error && (error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
+  if (error && (error.code === "PGRST204" || error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
     ({ data: produk, error } = await supabase
       .from("produk")
       .select(kolomDasar)
