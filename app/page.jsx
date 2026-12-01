@@ -1,5 +1,6 @@
 import KartuProduk from "@/components/KartuProduk";
 import { ambilPengaturanToko } from "@/lib/toko-server";
+import { normalisasiNomorWhatsApp } from "@/lib/toko";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import TerakhirDilihat from "@/components/TerakhirDilihat";
 import { urlFotoTampil } from "@/lib/foto";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function HalamanKatalog({ searchParams }) {
   const params = await searchParams;
   const toko = await ambilPengaturanToko();
+  const nomorWhatsApp = normalisasiNomorWhatsApp(toko.nomorWhatsApp);
+  const pesanWhatsApp = `Halo admin ${toko.nama}! Saya baru mengunjungi katalog online ${toko.nama} dan ingin bertanya atau memesan produk Anda.`;
   const cari = typeof params?.cari === "string" ? params.cari.trim() : "";
   const kategori = typeof params?.kategori === "string" ? params.kategori.trim() : "";
   const urutkan = ["terbaru", "termurah", "termahal"].includes(params?.urutkan) ? params.urutkan : "terbaru";
@@ -94,7 +97,18 @@ export default async function HalamanKatalog({ searchParams }) {
           <p className="mt-5 max-w-xl text-base leading-7 text-white/80 sm:text-lg">{toko.tagline}</p>
           <div className="mt-8 flex flex-wrap gap-3 text-sm font-semibold">
             <span className="rounded-full bg-white/15 px-4 py-2">{toko.jamBuka}</span>
-            <span className="rounded-full bg-white px-4 py-2 text-utama">Pesan via WhatsApp</span>
+            {nomorWhatsApp ? (
+              <a
+                href={`https://wa.me/${nomorWhatsApp}?text=${encodeURIComponent(pesanWhatsApp)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full bg-white px-4 py-2 text-utama transition-colors hover:bg-white/90"
+              >
+                Pesan via WhatsApp
+              </a>
+            ) : (
+              <span className="rounded-full bg-white px-4 py-2 text-utama">Pesan via WhatsApp</span>
+            )}
           </div>
         </div>
       </section>
