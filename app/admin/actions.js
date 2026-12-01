@@ -438,6 +438,55 @@ export async function tambahTerjualProdukAdmin(id, formData) {
   redirect(`/admin?success=${encodeURIComponent(`Jumlah terjual ${produk.nama} ditambah +${tambahan} (total ${terjualBaru}).`)}`);
 }
 
+export async function terapkanDiskonProdukAdmin(id, formData) {
+  const supabase = await pastikanAdmin();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!id) {
+    redirect(`/admin/analitik?error=${encodeURIComponent("Produk tidak valid.")}`);
+  }
+
+  const { data: produk, error: produkError } = await supabase
+    .from("produk")
+    .select("id,nama,harga")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (produkError || !produk) {
+    redirect(`/admin/analitik?error=${encodeURIComponent("Produk tidak ditemukan.")}`);
+  }
+
+  const hapusDiskon = formData.get("hapus_diskon") === "true";
+  const inputDiskon = String(formData.get("harga_diskon") ?? "").trim();
+  let hargaDiskon = null;
+
+  if (!hapusDiskon) {
+    const nilai = Number(inputDiskon);
+    if (!inputDiskon || !Number.isInteger(nilai) || nilai <= 0 || nilai >= produk.harga) {
+      redirect(`/admin/analitik?error=${encodeURIComponent(`Harga diskon ${produk.nama} harus bilangan bulat antara 1 dan ${produk.harga - 1}.`)}`);
+    }
+    hargaDiskon = nilai;
+  }
+
+  const { error } = await supabase
+    .from("produk")
+    .update({ harga_diskon: hargaDiskon })
+    .eq("id", id);
+
+  if (error) {
+    redirect(`/admin/analitik?error=${encodeURIComponent("Harga diskon gagal diperbarui.")}`);
+  }
+
+  if (userData?.user) {
+    await catatAktivitasAdmin(
+      userData.user,
+      hargaDiskon ? "Terapkan diskon produk" : "Hapus diskon produk",
+      `produk:${id}`,
+      hargaDiskon ? `${produk.nama} -> Rp ${hargaDiskon}` : produk.nama,
+    );
+  }
+  redirect(`/admin/analitik?success=${encodeURIComponent(hargaDiskon ? `Diskon untuk ${produk.nama} berhasil diterapkan.` : `Diskon untuk ${produk.nama} berhasil dihapus.`)}`);
+}
+
 export async function ubahUrutanProdukAdmin(id, formData) {
   const supabase = await pastikanAdmin();
   const arah = formData.get("arah") === "naik" ? -1 : 1;

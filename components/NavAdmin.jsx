@@ -7,6 +7,9 @@ export default function NavAdmin() {
       <Link href="/admin" className="rounded-xl bg-utama px-4 py-2.5 font-bold text-white">
         Dashboard
       </Link>
+      <Link href="/admin/analitik" className="rounded-xl px-4 py-2.5 font-semibold text-teks-lembut hover:bg-permukaan hover:text-utama">
+        Analitik & Diskon
+      </Link>
       <Link href="/admin/password" className="rounded-xl px-4 py-2.5 font-semibold text-teks-lembut hover:bg-permukaan hover:text-utama">
         Ganti password
       </Link>
