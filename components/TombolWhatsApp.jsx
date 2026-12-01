@@ -1,12 +1,17 @@
- "use client";
+"use client";
 
 import { formatRupiah } from "@/lib/format";
+import { normalisasiNomorWhatsApp } from "@/lib/toko";
 import { useState } from "react";
 
 export default function TombolWhatsApp({ produk, toko }) {
   const [jumlah, setJumlah] = useState(1);
   const [varianId, setVarianId] = useState("");
-  if (produk.status === "habis") return <p className="rounded-lg bg-red-50 px-4 py-3 font-bold text-bahaya">Produk sedang habis.</p>;
+  if (produk.status === "habis" || produk.stok === 0) {
+    return <p className="rounded-lg bg-red-50 px-4 py-3 font-bold text-bahaya">Produk sedang habis.</p>;
+  }
+
+  const nomorWhatsApp = normalisasiNomorWhatsApp(toko?.nomorWhatsApp);
   const varian = produk.varian_produk?.find((item) => String(item.id) === varianId);
   const harga = varian?.harga ?? produk.harga_diskon ?? produk.harga;
   const pesan = `Halo, saya ingin memesan ${produk.nama}${varian ? ` (${varian.nama})` : ""} sebanyak ${jumlah} dengan harga ${formatRupiah(harga)} per item.`;
@@ -20,15 +25,28 @@ export default function TombolWhatsApp({ produk, toko }) {
         </select>
       </label>
       {produk.varian_produk?.length ? <label className="flex flex-col gap-1 text-sm font-semibold text-teks-lembut">Ukuran/varian<select value={varianId} onChange={(event) => setVarianId(event.target.value)} className="rounded-lg border border-garis bg-latar px-3 py-3 text-teks"><option value="">Pilih varian</option>{produk.varian_produk.map((item) => <option key={item.id} value={item.id}>{item.nama} — {formatRupiah(item.harga)}</option>)}</select></label> : null}
-      <a
-      onClick={() => { fetch("/api/whatsapp-click", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ produk_id: produk.id }) }).catch(() => {}); }}
-      href={`https://wa.me/${toko.nomorWhatsApp}?text=${encodeURIComponent(pesan)}`}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex w-full items-center justify-center rounded-lg bg-utama px-5 py-3 font-semibold text-white hover:bg-utama-gelap sm:w-auto"
-      >
-        Pesan via WhatsApp
-      </a>
+      {nomorWhatsApp ? (
+        <a
+          onClick={() => {
+            fetch("/api/whatsapp-click", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ produk_id: produk.id }),
+              keepalive: true,
+            }).catch(() => {});
+          }}
+          href={`https://wa.me/${nomorWhatsApp}?text=${encodeURIComponent(pesan)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex w-full items-center justify-center rounded-lg bg-utama px-5 py-3 font-semibold text-white hover:bg-utama-gelap sm:w-auto"
+        >
+          Pesan via WhatsApp
+        </a>
+      ) : (
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-bahaya">
+          Nomor WhatsApp toko belum diatur.
+        </p>
+      )}
     </div>
   );
 }

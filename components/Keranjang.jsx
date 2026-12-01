@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { formatRupiah } from "@/lib/format";
+import { normalisasiNomorWhatsApp } from "@/lib/toko";
 
 const KeranjangContext = createContext(null);
 
@@ -47,6 +48,7 @@ export function KeranjangProvider({ children, toko }) {
 
   const totalItem = items.reduce((total, item) => total + item.jumlah, 0);
   const totalHarga = items.reduce((total, item) => total + item.harga * item.jumlah, 0);
+  const nomorWhatsApp = normalisasiNomorWhatsApp(toko?.nomorWhatsApp);
   const pesan = `Halo, saya ingin memesan:\n${items.map((item) => `- ${item.nama} x${item.jumlah} (${formatRupiah(item.harga * item.jumlah)})`).join("\n")}`;
 
   return (
@@ -80,7 +82,11 @@ export function KeranjangProvider({ children, toko }) {
                 <p className="mb-3 border-t border-garis pt-3 text-right text-sm font-extrabold">
                   Total: {formatRupiah(totalHarga)}
                 </p>
-                <a href={`https://wa.me/${toko.nomorWhatsApp}?text=${encodeURIComponent(pesan)}`} target="_blank" rel="noreferrer" className="block rounded-lg bg-utama px-4 py-3 text-center text-sm font-bold text-white">Pesan semua via WhatsApp</a>
+                {nomorWhatsApp ? (
+                  <a href={`https://wa.me/${nomorWhatsApp}?text=${encodeURIComponent(pesan)}`} target="_blank" rel="noopener noreferrer" className="block rounded-lg bg-utama px-4 py-3 text-center text-sm font-bold text-white">Pesan semua via WhatsApp</a>
+                ) : (
+                  <p className="text-center text-sm font-semibold text-bahaya">Nomor WhatsApp toko belum diatur.</p>
+                )}
               </>
             ) : null}
           </div>

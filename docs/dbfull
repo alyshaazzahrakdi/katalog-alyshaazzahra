@@ -1,0 +1,73 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.produk (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nama text NOT NULL,
+  harga integer NOT NULL CHECK (harga >= 0),
+  deskripsi text,
+  foto_url text,
+  kategori text,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  foto_urls jsonb NOT NULL DEFAULT '[]'::jsonb,
+  status text NOT NULL DEFAULT 'tersedia'::text CHECK (status = ANY (ARRAY['tersedia'::text, 'habis'::text])),
+  harga_diskon integer,
+  badge text,
+  aktif boolean NOT NULL DEFAULT true,
+  urutan integer NOT NULL DEFAULT 0,
+  stok integer NOT NULL DEFAULT 0 CHECK (stok >= 0),
+  CONSTRAINT produk_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.kategori (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nama text NOT NULL UNIQUE,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT kategori_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.ulasan (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  produk_id bigint NOT NULL,
+  nama text NOT NULL CHECK (char_length(nama) >= 2 AND char_length(nama) <= 80),
+  rating integer NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  komentar text NOT NULL CHECK (char_length(komentar) >= 3 AND char_length(komentar) <= 1000),
+  tampil boolean NOT NULL DEFAULT false,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT ulasan_pkey PRIMARY KEY (id),
+  CONSTRAINT ulasan_produk_id_fkey FOREIGN KEY (produk_id) REFERENCES public.produk(id)
+);
+CREATE TABLE public.klik_whatsapp (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  produk_id bigint,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT klik_whatsapp_pkey PRIMARY KEY (id),
+  CONSTRAINT klik_whatsapp_produk_id_fkey FOREIGN KEY (produk_id) REFERENCES public.produk(id)
+);
+CREATE TABLE public.banner_promo (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  judul text NOT NULL,
+  teks text,
+  gambar_url text,
+  tautan text,
+  aktif boolean NOT NULL DEFAULT true,
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT banner_promo_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.varian_produk (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  produk_id bigint NOT NULL,
+  nama text NOT NULL CHECK (char_length(nama) >= 1 AND char_length(nama) <= 80),
+  harga integer NOT NULL CHECK (harga >= 0),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT varian_produk_pkey PRIMARY KEY (id),
+  CONSTRAINT varian_produk_produk_id_fkey FOREIGN KEY (produk_id) REFERENCES public.produk(id)
+);
+CREATE TABLE public.pengaturan_toko (
+  id integer NOT NULL CHECK (id = 1),
+  nama text NOT NULL CHECK (char_length(nama) >= 2 AND char_length(nama) <= 120),
+  tagline text NOT NULL CHECK (char_length(tagline) >= 2 AND char_length(tagline) <= 240),
+  nomor_whatsapp text NOT NULL CHECK (nomor_whatsapp ~ '^[1-9][0-9]{7,14}$'::text),
+  alamat text NOT NULL CHECK (char_length(alamat) >= 2 AND char_length(alamat) <= 240),
+  jam_buka text NOT NULL CHECK (char_length(jam_buka) >= 2 AND char_length(jam_buka) <= 120),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT pengaturan_toko_pkey PRIMARY KEY (id)
+);

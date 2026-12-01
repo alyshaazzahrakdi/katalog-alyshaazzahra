@@ -4,11 +4,16 @@ import Tombol from "@/components/Tombol";
 import { loginAdmin } from "@/app/admin/actions";
 import AuthLayout from "@/components/AuthLayout";
 import RecoveryHashHandler from "@/app/auth/RecoveryHashHandler";
+import CaptchaAngka from "@/components/CaptchaAngka";
+import { buatCaptchaAngka } from "@/lib/captcha";
+
+export const dynamic = "force-dynamic";
 
 export default async function HalamanLogin({ searchParams }) {
   const params = await searchParams;
   const pesanError = typeof params?.error === "string" ? params.error : "";
   const pesanSukses = typeof params?.success === "string" ? params.success : "";
+  const captcha = buatCaptchaAngka();
 
   return (
     <>
@@ -32,6 +37,7 @@ export default async function HalamanLogin({ searchParams }) {
           autoComplete="current-password"
           required
         />
+        <CaptchaAngka initialToken={captcha.token} initialImageUrl={captcha.imageUrl} />
         <Tombol type="submit" className="mt-3 w-full">
           Masuk ke dashboard
         </Tombol>

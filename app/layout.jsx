@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { FavoritProvider } from "@/components/FavoritProvider";
 import { TerakhirDilihatProvider } from "@/components/TerakhirDilihatProvider";
 import { BandingkanProvider } from "@/components/BandingkanProvider";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 export async function generateMetadata() {
   const toko = await ambilPengaturanToko();
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }) {
           </BandingkanProvider>
           </TerakhirDilihatProvider>
           </FavoritProvider>
+          <ServiceWorkerRegister />
         </ThemeProvider>
       </body>
     </html>

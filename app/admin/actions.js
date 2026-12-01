@@ -7,6 +7,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
 import { RECOVERY_COOKIE_NAME } from "@/lib/supabase/recovery";
+import { verifikasiCaptchaAngka } from "@/lib/captcha";
 
 const BUCKET_FOTO_PRODUK = "produk";
 const UKURAN_MAKSIMAL_FOTO = 5 * 1024 * 1024;
@@ -263,12 +264,25 @@ export async function buatDeskripsiAI(previousState, formData) {
 export async function loginAdmin(formData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const captchaToken = String(formData.get("captcha_token") ?? "");
+  const captchaJawaban = String(formData.get("captcha") ?? "").trim();
 
   if (!email || !password) {
     redirect("/admin/login?error=Email%20dan%20password%20wajib%20diisi.");
   }
+  if (!captchaJawaban) {
+    redirect(`/admin/login?error=${encodeURIComponent("Kode captcha wajib diisi.")}`);
+  }
   if (await loginDibatasi()) {
     redirect("/admin/login?error=Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.");
+  }
+
+  const hasilCaptcha = verifikasiCaptchaAngka(captchaToken, captchaJawaban);
+  if (!hasilCaptcha.ok) {
+    if (hasilCaptcha.hitungPercobaan) {
+      await catatLoginGagal();
+    }
+    redirect(`/admin/login?error=${encodeURIComponent(hasilCaptcha.error)}`);
   }
 
   const supabase = await createServerAuthClient();
