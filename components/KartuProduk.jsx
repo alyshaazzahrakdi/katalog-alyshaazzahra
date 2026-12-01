@@ -30,7 +30,11 @@ export default function KartuProduk({ produk }) {
           </p>
         ) : null}
         <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0"><p className="truncate text-sm font-extrabold text-harga">{formatRupiah(produk.harga_diskon || produk.harga)}</p>{produk.harga_diskon ? <del className="text-xs text-teks-lembut">{formatRupiah(produk.harga)}</del> : null}</div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-extrabold text-harga">{formatRupiah(produk.harga_diskon || produk.harga)}</p>
+            {produk.harga_diskon ? <del className="text-xs text-teks-lembut">{formatRupiah(produk.harga)}</del> : null}
+            <p className="mt-0.5 text-xs text-teks-lembut">{Number(produk.terjual ?? 0)} terjual</p>
+          </div>
           <Link href={`/produk/${produk.id}`} className="text-right text-xs font-semibold text-teks-lembut transition-colors hover:text-utama">
             Lihat detail →
           </Link>

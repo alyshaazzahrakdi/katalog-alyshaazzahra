@@ -51,12 +51,12 @@ export default async function HalamanKatalog({ searchParams }) {
     halaman = Math.min(halamanDiminta, jumlahHalaman);
     const awal = (halaman - 1) * ukuranHalaman;
     const kolomDasar = "id,nama,harga,harga_diskon,kategori,foto_url,foto_urls,badge,status,stok,urutan,created_at";
-    let { data, error } = await buatQueryProduk(`${kolomDasar},gilingan`)
+    let { data, error } = await buatQueryProduk(`${kolomDasar},gilingan,terjual`)
       .order(urutkan === "termurah" || urutkan === "termahal" ? "harga" : "urutan", { ascending: urutkan !== "termahal" })
       .order("created_at", { ascending: false })
       .range(awal, awal + ukuranHalaman - 1);
 
-    if (error && (error.code === "42703" || error.message?.includes("gilingan"))) {
+    if (error && (error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
       ({ data, error } = await buatQueryProduk(kolomDasar)
         .order(urutkan === "termurah" || urutkan === "termahal" ? "harga" : "urutan", { ascending: urutkan !== "termahal" })
         .order("created_at", { ascending: false })

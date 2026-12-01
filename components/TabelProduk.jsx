@@ -92,8 +92,13 @@ export default function TabelProduk({ daftarProduk }) {
                 ) : formatRupiah(produk.harga)}
                 {produk.badge ? <span className="mt-1 block text-xs font-bold text-utama">{produk.badge}</span> : null}
               </td>
-              <td className={`px-4 py-3 font-semibold ${produk.stok > 0 ? "text-utama" : "text-bahaya"}`}>
-                {produk.stok > 0 ? `${produk.stok} siap` : "Habis"}
+              <td className="px-4 py-3">
+                <span className={`font-semibold ${produk.stok > 0 ? "text-utama" : "text-bahaya"}`}>
+                  {produk.stok > 0 ? `${produk.stok} siap` : "Habis"}
+                </span>
+                <p className="mt-0.5 text-xs text-teks-lembut">
+                  {Number(produk.terjual ?? 0)} terjual
+                </p>
               </td>
               <td className="px-4 py-3">
                 <div className="flex justify-end gap-2">

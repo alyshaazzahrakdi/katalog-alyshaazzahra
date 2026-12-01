@@ -17,7 +17,7 @@ const TIPE_FOTO_DIIJINKAN = ["image/jpeg", "image/png", "image/gif", "image/webp
 const percobaanLogin = new Map();
 const BATAS_LOGIN = 5;
 const JENDELA_LOGIN_MS = 15 * 60 * 1000;
-const FIELD_PRODUK = ["nama", "harga", "kategori", "foto_url", "foto_urls", "varian", "status", "stok", "harga_diskon", "badge", "deskripsi"];
+const FIELD_PRODUK = ["nama", "harga", "kategori", "foto_url", "foto_urls", "varian", "status", "stok", "terjual", "harga_diskon", "badge", "deskripsi"];
 
 async function catatAktivitasAdmin(user, aksi, target = null, detail = null) {
   const admin = createSupabaseAdminClient();
@@ -433,11 +433,14 @@ export async function tambahProdukAdmin(formData) {
   const hargaInput = String(formData.get("harga") ?? "").trim();
   const harga = Number(hargaInput);
   const stok = Number(String(formData.get("stok") ?? "").trim());
+  const terjualInput = String(formData.get("terjual") ?? "0").trim();
+  const terjual = terjualInput === "" ? 0 : Number(terjualInput);
   const errors = {};
 
   if (!nama) errors.nama = "Nama produk wajib diisi.";
   if (!hargaInput || !Number.isFinite(harga) || harga < 0) errors.harga = "Harga wajib diisi dengan angka 0 atau lebih.";
   if (!Number.isInteger(stok) || stok < 0) errors.stok = "Jumlah stok wajib berupa angka bulat 0 atau lebih.";
+  if (!Number.isInteger(terjual) || terjual < 0) errors.terjual = "Jumlah terjual wajib berupa angka bulat 0 atau lebih.";
   if (Object.keys(errors).length) redirectValidasiProduk("/admin/produk/baru", formData, errors);
   const hasilVarian = ambilVarian(formData);
   if (hasilVarian.error) redirect(`/admin/produk/baru?error=${encodeURIComponent(hasilVarian.error)}`);
@@ -467,6 +470,7 @@ export async function tambahProdukAdmin(formData) {
     gilingan,
     status: stok === 0 ? "habis" : "tersedia",
     stok,
+    terjual,
     harga_diskon: Number(formData.get("harga_diskon")) > 0 ? Number(formData.get("harga_diskon")) : null,
     badge: String(formData.get("badge") ?? "").trim() || null,
     deskripsi: String(formData.get("deskripsi") ?? "").trim() || null,
@@ -474,8 +478,8 @@ export async function tambahProdukAdmin(formData) {
 
   if (error) {
     await hapusFotoProduk(foto?.url);
-    const pesan = error.code === "42703" || error.message?.includes("gilingan")
-      ? "Kolom gilingan belum ada di database. Jalankan docs/migrasi-gilingan.sql di Supabase SQL Editor."
+    const pesan = error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual")
+      ? "Kolom baru belum ada di database. Jalankan file migrasi SQL di folder docs/ pada Supabase SQL Editor."
       : "Produk gagal disimpan. Silakan coba lagi.";
     redirect(`/admin/produk/baru?error=${encodeURIComponent(pesan)}`);
   }
@@ -491,11 +495,14 @@ export async function ubahProdukAdmin(id, formData) {
   const hargaInput = String(formData.get("harga") ?? "").trim();
   const harga = Number(hargaInput);
   const stok = Number(String(formData.get("stok") ?? "").trim());
+  const terjualInput = String(formData.get("terjual") ?? "0").trim();
+  const terjual = terjualInput === "" ? 0 : Number(terjualInput);
   const errors = {};
 
   if (!nama) errors.nama = "Nama produk wajib diisi.";
   if (!hargaInput || !Number.isFinite(harga) || harga < 0) errors.harga = "Harga wajib diisi dengan angka 0 atau lebih.";
   if (!Number.isInteger(stok) || stok < 0) errors.stok = "Jumlah stok wajib berupa angka bulat 0 atau lebih.";
+  if (!Number.isInteger(terjual) || terjual < 0) errors.terjual = "Jumlah terjual wajib berupa angka bulat 0 atau lebih.";
   if (Object.keys(errors).length) redirectValidasiProduk(`/admin/produk/${id}/ubah`, formData, errors);
   const hasilVarian = ambilVarian(formData);
   if (hasilVarian.error) redirect(`/admin/produk/${id}/ubah?error=${encodeURIComponent(hasilVarian.error)}`);
@@ -551,6 +558,7 @@ export async function ubahProdukAdmin(id, formData) {
       gilingan,
       status: stok === 0 ? "habis" : "tersedia",
       stok,
+      terjual,
       harga_diskon: Number(formData.get("harga_diskon")) > 0 ? Number(formData.get("harga_diskon")) : null,
       badge: String(formData.get("badge") ?? "").trim() || null,
       deskripsi: String(formData.get("deskripsi") ?? "").trim() || null,
@@ -559,8 +567,8 @@ export async function ubahProdukAdmin(id, formData) {
 
   if (error) {
     await hapusFotoProduk(fotoBaru?.url);
-    const pesan = error.code === "42703" || error.message?.includes("gilingan")
-      ? "Kolom gilingan belum ada di database. Jalankan docs/migrasi-gilingan.sql di Supabase SQL Editor."
+    const pesan = error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual")
+      ? "Kolom baru belum ada di database. Jalankan file migrasi SQL di folder docs/ pada Supabase SQL Editor."
       : "Produk gagal diubah. Silakan coba lagi.";
     redirect(`/admin/produk/${id}/ubah?error=${encodeURIComponent(pesan)}`);
   }
@@ -837,8 +845,11 @@ export async function imporProdukCSV(formData) {
     const data = Object.fromEntries(header.map((kolom, kolomIndex) => [kolom, row[kolomIndex] || ""]));
     const nama = data.nama.trim();
     const harga = Number(data.harga);
+    const terjualCsv = String(data.terjual ?? "").trim();
+    const terjual = terjualCsv === "" ? 0 : Number(terjualCsv);
     if (!nama || nama.length > 200) errors.push(`Baris ${index + 2}: nama wajib diisi (maksimal 200 karakter).`);
     else if (!Number.isInteger(harga) || harga < 0) errors.push(`Baris ${index + 2}: harga harus bilangan bulat 0 atau lebih.`);
+    else if (!Number.isInteger(terjual) || terjual < 0) errors.push(`Baris ${index + 2}: terjual harus bilangan bulat 0 atau lebih.`);
     else produk.push({
       nama,
       harga,
@@ -847,6 +858,7 @@ export async function imporProdukCSV(formData) {
       foto_url: normalisasiUrlFoto(data.foto_url) || null,
       gilingan: header.includes("gilingan") ? parseGilinganTeks(data.gilingan) : PILIHAN_GILINGAN_STANDAR,
       status: ["tersedia", "habis"].includes(data.status) ? data.status : "tersedia",
+      terjual,
       harga_diskon: Number(data.harga_diskon) > 0 ? Number(data.harga_diskon) : null,
       badge: data.badge.trim() || null,
       aktif: data.aktif !== "false",

@@ -48,7 +48,7 @@ export default async function HalamanImporProduk({ searchParams }) {
             className="rounded-lg border border-garis px-3 py-2.5"
           />
           <p className="text-sm text-teks-lembut">
-            Kolom opsional: kategori, gilingan (pisahkan koma), deskripsi, foto_url, status (tersedia/habis), harga_diskon, badge, aktif (true/false).
+            Kolom opsional: kategori, gilingan (pisahkan koma), deskripsi, foto_url, status (tersedia/habis), terjual, harga_diskon, badge, aktif (true/false).
           </p>
           <Tombol type="submit" className="self-start">
             Impor CSV

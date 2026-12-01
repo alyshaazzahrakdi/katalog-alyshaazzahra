@@ -101,9 +101,15 @@ export default async function HalamanDetailProduk({ params, searchParams }) {
           <div className="mt-2 flex items-start justify-between gap-3"><h1 className="min-w-0 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{produk.nama}</h1><TombolFavorit id={produk.id} /></div>
           {produk.badge ? <span className="mt-3 self-start rounded-full bg-harga-latar px-3 py-1 text-xs font-bold text-harga">{produk.badge}</span> : null}
           <p className="mt-4 inline-flex max-w-full flex-wrap items-baseline gap-2 self-start rounded-xl bg-harga-latar px-3 py-2 text-xl font-extrabold text-harga sm:text-2xl">{formatRupiah(produk.harga_diskon || produk.harga)} {produk.harga_diskon ? <del className="text-sm font-semibold text-teks-lembut">{formatRupiah(produk.harga)}</del> : null}</p>
-          <p className={`mt-3 text-sm font-bold ${produk.stok > 0 && produk.status !== "habis" ? "text-utama" : "text-bahaya"}`}>
-            {produk.stok > 0 && produk.status !== "habis" ? `Stok ready: ${produk.stok} barang` : "Stok habis"}
-          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <p className={`font-bold ${produk.stok > 0 && produk.status !== "habis" ? "text-utama" : "text-bahaya"}`}>
+              {produk.stok > 0 && produk.status !== "habis" ? `Stok ready: ${produk.stok} barang` : "Stok habis"}
+            </p>
+            <span className="text-garis" aria-hidden="true">|</span>
+            <p className="font-semibold text-teks-lembut">
+              {Number(produk.terjual ?? 0)} terjual
+            </p>
+          </div>
           <div className="my-5 h-px bg-garis" />
           <p className="max-w-prose leading-7 text-teks-lembut">
             {produk.deskripsi || "Produk pilihan dengan kualitas terbaik dari toko kami."}

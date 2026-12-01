@@ -16,12 +16,12 @@ export default async function HalamanKategori({ params }) {
   const kolomDasar = "id,nama,harga,harga_diskon,kategori,foto_url,foto_urls,badge,status,stok,urutan,created_at";
   let { data: produk, error } = await supabase
     .from("produk")
-    .select(`${kolomDasar},gilingan`)
+    .select(`${kolomDasar},gilingan,terjual`)
     .eq("aktif", true)
     .eq("kategori", kategori)
     .order("urutan", { ascending: true })
     .order("created_at", { ascending: false });
-  if (error && (error.code === "42703" || error.message?.includes("gilingan"))) {
+  if (error && (error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
     ({ data: produk, error } = await supabase
       .from("produk")
       .select(kolomDasar)

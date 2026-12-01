@@ -18,7 +18,7 @@ export async function GET() {
     return NextResponse.json({ error: "Produk gagal diekspor." }, { status: 500 });
   }
 
-  const header = ["id", "nama", "harga", "harga_diskon", "kategori", "gilingan", "status", "badge", "aktif", "foto_url", "deskripsi", "created_at"];
+  const header = ["id", "nama", "harga", "harga_diskon", "kategori", "gilingan", "status", "terjual", "badge", "aktif", "foto_url", "deskripsi", "created_at"];
   const rows = (data ?? []).map((produk) => header.map((kolom) => (
     kolom === "gilingan" ? csvNilai(daftarGilinganProduk(produk).join(", ")) : csvNilai(produk[kolom])
   )).join(","));

@@ -48,11 +48,11 @@ export async function POST(request) {
   const supabase = createServerSupabaseClient();
   let { data: produk, error } = await supabase
     .from("produk")
-    .select("nama,harga,harga_diskon,kategori,gilingan,status,stok,deskripsi")
+    .select("nama,harga,harga_diskon,kategori,gilingan,status,stok,terjual,deskripsi")
     .eq("id", produkId)
     .eq("aktif", true)
     .maybeSingle();
-  if (error && (error.code === "42703" || error.message?.includes("gilingan"))) {
+  if (error && (error.code === "42703" || error.message?.includes("gilingan") || error.message?.includes("terjual"))) {
     ({ data: produk, error } = await supabase
       .from("produk")
       .select("nama,harga,harga_diskon,kategori,status,stok,deskripsi")
@@ -74,6 +74,7 @@ export async function POST(request) {
     `Harga: ${produk.harga_diskon || produk.harga}`,
     `Status stok: ${produk.status}`,
     `Jumlah stok: ${produk.stok ?? "Tidak tersedia"}`,
+    `Sudah terjual: ${Number(produk.terjual ?? 0)}`,
     `Deskripsi: ${produk.deskripsi || "Tidak ada deskripsi"}`,
     `Pertanyaan pembeli: ${pertanyaan}`,
   ].join("\n");
