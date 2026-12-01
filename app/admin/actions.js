@@ -398,6 +398,46 @@ export async function ubahStatusProdukAdmin(id, formData) {
   redirect(`/admin?success=${encodeURIComponent(aktif ? "Produk diaktifkan." : "Produk dinonaktifkan.")}`);
 }
 
+export async function tambahTerjualProdukAdmin(id, formData) {
+  const supabase = await pastikanAdmin();
+  const { data: userData } = await supabase.auth.getUser();
+  const tambahan = Number(String(formData.get("tambahan") ?? "1").trim());
+  if (!id || !Number.isInteger(tambahan) || tambahan < 1 || tambahan > 100000) {
+    redirect(`/admin?error=${encodeURIComponent("Tambahan terjual harus bilangan bulat 1 sampai 100000.")}`);
+  }
+
+  const { data: produk, error: ambilError } = await supabase
+    .from("produk")
+    .select("id,nama,terjual")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (ambilError) {
+    const pesan = ambilError.code === "42703" || ambilError.message?.includes("terjual")
+      ? "Kolom terjual belum ada di database. Jalankan docs/migrasi-terjual.sql di Supabase SQL Editor."
+      : "Data produk gagal dimuat.";
+    redirect(`/admin?error=${encodeURIComponent(pesan)}`);
+  }
+  if (!produk) {
+    redirect(`/admin?error=${encodeURIComponent("Produk tidak ditemukan.")}`);
+  }
+
+  const terjualBaru = Math.max(0, Number(produk.terjual ?? 0)) + tambahan;
+  const { error } = await supabase
+    .from("produk")
+    .update({ terjual: terjualBaru })
+    .eq("id", id);
+
+  if (error) {
+    redirect(`/admin?error=${encodeURIComponent("Jumlah terjual gagal diperbarui.")}`);
+  }
+
+  if (userData?.user) {
+    await catatAktivitasAdmin(userData.user, "Tambah terjual produk", `produk:${id}`, `${produk.nama} (+${tambahan} -> ${terjualBaru})`);
+  }
+  redirect(`/admin?success=${encodeURIComponent(`Jumlah terjual ${produk.nama} ditambah +${tambahan} (total ${terjualBaru}).`)}`);
+}
+
 export async function ubahUrutanProdukAdmin(id, formData) {
   const supabase = await pastikanAdmin();
   const arah = formData.get("arah") === "naik" ? -1 : 1;

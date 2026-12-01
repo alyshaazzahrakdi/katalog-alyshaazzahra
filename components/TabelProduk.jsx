@@ -2,7 +2,7 @@
 
 import { formatRupiah } from "@/lib/format";
 import Tombol from "@/components/Tombol";
-import { hapusProdukAdmin, hapusProdukTerpilihAdmin, ubahStatusProdukAdmin, ubahUrutanProdukAdmin } from "@/app/admin/actions";
+import { hapusProdukAdmin, hapusProdukTerpilihAdmin, tambahTerjualProdukAdmin, ubahStatusProdukAdmin, ubahUrutanProdukAdmin } from "@/app/admin/actions";
 import { useState } from "react";
 import GambarProduk from "@/components/GambarProduk";
 import { daftarGilinganProduk } from "@/lib/gilingan";
@@ -51,6 +51,7 @@ export default function TabelProduk({ daftarProduk }) {
             <th className="px-4 py-3 font-semibold">Kategori</th>
             <th className="px-4 py-3 font-semibold">Harga</th>
             <th className="px-4 py-3 font-semibold">Stok</th>
+            <th className="px-4 py-3 font-semibold">Terjual</th>
             <th className="px-4 py-3 font-semibold">
               <span className="sr-only">Aksi</span>
             </th>
@@ -96,9 +97,26 @@ export default function TabelProduk({ daftarProduk }) {
                 <span className={`font-semibold ${produk.stok > 0 ? "text-utama" : "text-bahaya"}`}>
                   {produk.stok > 0 ? `${produk.stok} siap` : "Habis"}
                 </span>
-                <p className="mt-0.5 text-xs text-teks-lembut">
+              </td>
+              <td className="px-4 py-3">
+                <span className="font-semibold text-teks">
                   {Number(produk.terjual ?? 0)} terjual
-                </p>
+                </span>
+                <form action={tambahTerjualProdukAdmin.bind(null, produk.id)} className="mt-1.5 flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    name="tambahan"
+                    min="1"
+                    max="100000"
+                    defaultValue="1"
+                    required
+                    aria-label={`Tambah jumlah terjual ${produk.nama}`}
+                    className="w-16 rounded-lg border border-garis bg-latar px-2 py-1 text-xs text-teks"
+                  />
+                  <Tombol type="submit" varian="garis" className="!px-2.5 !py-1 !text-xs">
+                    + Tambah
+                  </Tombol>
+                </form>
               </td>
               <td className="px-4 py-3">
                 <div className="flex justify-end gap-2">
