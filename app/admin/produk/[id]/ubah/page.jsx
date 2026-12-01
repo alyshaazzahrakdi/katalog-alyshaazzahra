@@ -13,22 +13,19 @@ export default async function HalamanUbahProduk({ params, searchParams }) {
   const nilaiForm = Object.fromEntries(fieldNames.filter((field) => typeof query?.[field] === "string").map((field) => [field, query[field]]));
   const errors = Object.fromEntries(fieldNames.filter((field) => typeof query?.[`error_${field}`] === "string").map((field) => [field, query[`error_${field}`]]));
   const supabase = await createServerAuthClient();
-  const { data: produk, error } = await supabase
-    .from("produk")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const [
+    { data: produk, error },
+    { data: varianProduk, error: varianError },
+    { data: kategori, error: kategoriError },
+  ] = await Promise.all([
+    supabase.from("produk").select("*").eq("id", id).maybeSingle(),
+    supabase.from("varian_produk").select("nama,harga").eq("produk_id", id).order("id"),
+    supabase.from("kategori").select("id,nama").order("nama"),
+  ]);
 
-  if (error) {
-    throw error;
-  }
-
-  if (!produk) {
-    notFound();
-  }
-  const { data: varianProduk, error: varianError } = await supabase.from("varian_produk").select("nama,harga").eq("produk_id", id).order("id");
+  if (error) throw error;
+  if (!produk) notFound();
   if (varianError) throw varianError;
-  const { data: kategori, error: kategoriError } = await supabase.from("kategori").select("id,nama").order("nama");
   if (kategoriError) throw kategoriError;
   produk.varian_produk = varianProduk ?? [];
 

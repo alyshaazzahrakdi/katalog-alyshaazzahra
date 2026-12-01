@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useFormStatus } from "react-dom";
 
 const gaya = {
   utama: "bg-utama text-white hover:bg-utama-gelap",
@@ -7,7 +10,9 @@ const gaya = {
 };
 
 export default function Tombol({ href, varian = "utama", className = "", children, ...props }) {
-  const kelas = `inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${gaya[varian]} ${className}`;
+  const { pending } = useFormStatus();
+  const sedangProses = !href && props.type !== "button" && pending;
+  const kelas = `inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-wait disabled:opacity-70 ${gaya[varian]} ${className}`;
 
   if (href) {
     return (
@@ -18,7 +23,10 @@ export default function Tombol({ href, varian = "utama", className = "", childre
   }
 
   return (
-    <button className={kelas} {...props}>
+    <button className={kelas} {...props} disabled={Boolean(props.disabled || sedangProses)}>
+      {sedangProses ? (
+        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+      ) : null}
       {children}
     </button>
   );

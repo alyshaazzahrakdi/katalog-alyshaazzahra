@@ -26,13 +26,18 @@ export default async function HalamanAnalitikAdmin({ searchParams }) {
 
   const supabase = await createServerAuthClient();
 
-  let daftarProduk = [];
   const kolomProduk = "id,nama,harga,harga_diskon,kategori,stok,terjual,status,aktif";
-  let { data: produkData, error: produkError } = await supabase
-    .from("produk")
-    .select(kolomProduk)
-    .order("id", { ascending: true });
+  const [
+    produkRes,
+    { data: klikWaData },
+    { data: hasilKunjungan, error: kunjunganError },
+  ] = await Promise.all([
+    supabase.from("produk").select(kolomProduk).order("id", { ascending: true }),
+    supabase.from("klik_whatsapp").select("produk_id").limit(5000),
+    supabase.from("kunjungan_produk").select("produk_id").limit(5000),
+  ]);
 
+  let { data: produkData, error: produkError } = produkRes;
   if (produkError && (produkError.code === "PGRST204" || produkError.code === "42703" || produkError.message?.includes("terjual"))) {
     ({ data: produkData, error: produkError } = await supabase
       .from("produk")
@@ -40,20 +45,10 @@ export default async function HalamanAnalitikAdmin({ searchParams }) {
       .order("id", { ascending: true }));
   }
   if (produkError) throw produkError;
-  daftarProduk = produkData ?? [];
-
-  const { data: klikWaData } = await supabase
-    .from("klik_whatsapp")
-    .select("produk_id")
-    .limit(5000);
+  const daftarProduk = produkData ?? [];
 
   let kunjunganData = [];
   let tabelKunjunganBelumAda = false;
-  const { data: hasilKunjungan, error: kunjunganError } = await supabase
-    .from("kunjungan_produk")
-    .select("produk_id")
-    .limit(5000);
-
   if (kunjunganError) {
     if (kunjunganError.code === "PGRST205" || kunjunganError.code === "42P01" || kunjunganError.message?.includes("kunjungan_produk")) {
       tabelKunjunganBelumAda = true;

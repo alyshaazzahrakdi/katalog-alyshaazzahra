@@ -14,46 +14,54 @@ export default async function HalamanAdmin({ searchParams }) {
   const supabase = await createServerAuthClient();
   const countQuery = supabase.from("produk").select("id", { count: "exact", head: true });
   if (cari) countQuery.ilike("nama", `%${cari}%`);
-  const { count, error: countError } = await countQuery;
-
-  if (countError) {
-    throw countError;
-  }
-
-  const jumlahHalaman = Math.max(1, Math.ceil((count ?? 0) / ukuran));
-  const nomorHalaman = Math.min(nomorHalamanDiminta, jumlahHalaman);
-  const awal = (nomorHalaman - 1) * ukuran;
+  const awal = (nomorHalamanDiminta - 1) * ukuran;
   const akhir = awal + ukuran - 1;
   const dataQuery = supabase.from("produk").select("*").order("urutan", { ascending: true }).order("created_at", { ascending: false }).range(awal, akhir);
   if (cari) dataQuery.ilike("nama", `%${cari}%`);
-  const { data: daftarProduk, error } = await dataQuery;
 
-  if (error) {
-    throw error;
-  }
-  const { data: semuaKategori, error: kategoriError } = await supabase
-    .from("produk")
-    .select("kategori");
+  const [
+    { count, error: countError },
+    dataAwal,
+    { data: semuaProdukRingkas, error: kategoriError },
+    { data: terlaris },
+    { data: banner },
+    { data: pengaturanToko, error: pengaturanError },
+  ] = await Promise.all([
+    countQuery,
+    dataQuery,
+    supabase.from("produk").select("id,nama,kategori"),
+    supabase.from("klik_whatsapp").select("produk_id").limit(1000),
+    supabase.from("banner_promo").select("*").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("pengaturan_toko").select("*").eq("id", 1).maybeSingle(),
+  ]);
 
-  if (kategoriError) {
-    throw kategoriError;
+  if (countError) throw countError;
+  if (dataAwal.error) throw dataAwal.error;
+  if (kategoriError) throw kategoriError;
+  if (pengaturanError) throw pengaturanError;
+
+  const jumlahHalaman = Math.max(1, Math.ceil((count ?? 0) / ukuran));
+  const nomorHalaman = Math.min(nomorHalamanDiminta, jumlahHalaman);
+  let daftarProduk = dataAwal.data;
+  if (nomorHalaman !== nomorHalamanDiminta) {
+    const awalValid = (nomorHalaman - 1) * ukuran;
+    const akhirValid = awalValid + ukuran - 1;
+    const halamanValidQuery = supabase.from("produk").select("*").order("urutan", { ascending: true }).order("created_at", { ascending: false }).range(awalValid, akhirValid);
+    if (cari) halamanValidQuery.ilike("nama", `%${cari}%`);
+    const { data, error } = await halamanValidQuery;
+    if (error) throw error;
+    daftarProduk = data;
   }
 
   const jumlahPerKategori = Object.entries(
-    (semuaKategori ?? []).reduce((hasil, produk) => {
+    (semuaProdukRingkas ?? []).reduce((hasil, produk) => {
       const kategori = produk.kategori?.trim() || "Tanpa kategori";
       hasil[kategori] = (hasil[kategori] || 0) + 1;
       return hasil;
     }, {}),
   ).sort(([, jumlahA], [, jumlahB]) => jumlahB - jumlahA);
-  const { data: terlaris } = await supabase.from("klik_whatsapp").select("produk_id").limit(1000);
-  const idsTerlaris = [...new Set((terlaris ?? []).map((item) => item.produk_id).filter(Boolean))];
-  const { data: namaProduk } = idsTerlaris.length ? await supabase.from("produk").select("id,nama").in("id", idsTerlaris) : { data: [] };
-  const namaById = Object.fromEntries((namaProduk ?? []).map((item) => [item.id, item.nama]));
+  const namaById = Object.fromEntries((semuaProdukRingkas ?? []).map((item) => [item.id, item.nama]));
   const hitungan = Object.values((terlaris ?? []).reduce((acc, item) => { const key = item.produk_id; acc[key] = acc[key] || { nama: namaById[key] || "Produk", jumlah: 0 }; acc[key].jumlah += 1; return acc; }, {})).sort((a, b) => b.jumlah - a.jumlah).slice(0, 5);
-  const { data: banner } = await supabase.from("banner_promo").select("*").order("updated_at", { ascending: false }).limit(1).maybeSingle();
-  const { data: pengaturanToko, error: pengaturanError } = await supabase.from("pengaturan_toko").select("*").eq("id", 1).maybeSingle();
-  if (pengaturanError) throw pengaturanError;
   const fieldNames = ["nama", "tagline", "nomor_whatsapp", "alamat", "jam_buka"];
   const nilaiPengaturan = Object.fromEntries(fieldNames.map((field) => [field, typeof params?.[field] === "string" ? params[field] : pengaturanToko?.[field] || ""]));
   const errorsPengaturan = Object.fromEntries(fieldNames.filter((field) => typeof params?.[`error_${field}`] === "string").map((field) => [field, params[`error_${field}`]]));

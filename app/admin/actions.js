@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { updateTag } from "next/cache";
 import { createServerAuthClient } from "@/lib/supabase/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -27,7 +28,7 @@ async function catatAktivitasAdmin(user, aksi, target = null, detail = null) {
     aksi,
     target,
     detail,
-  }).select("id");
+  });
   if (error) console.error("Log aktivitas admin gagal disimpan.");
 }
 
@@ -399,8 +400,7 @@ export async function ubahStatusProdukAdmin(id, formData) {
 }
 
 export async function tambahTerjualProdukAdmin(id, formData) {
-  const supabase = await pastikanAdmin();
-  const { data: userData } = await supabase.auth.getUser();
+  const { supabase, user } = await pastikanAdminUser();
   const tambahan = Number(String(formData.get("tambahan") ?? "1").trim());
   if (!id || !Number.isInteger(tambahan) || tambahan < 1 || tambahan > 100000) {
     redirect(`/admin?error=${encodeURIComponent("Tambahan terjual harus bilangan bulat 1 sampai 100000.")}`);
@@ -432,15 +432,12 @@ export async function tambahTerjualProdukAdmin(id, formData) {
     redirect(`/admin?error=${encodeURIComponent("Jumlah terjual gagal diperbarui.")}`);
   }
 
-  if (userData?.user) {
-    await catatAktivitasAdmin(userData.user, "Tambah terjual produk", `produk:${id}`, `${produk.nama} (+${tambahan} -> ${terjualBaru})`);
-  }
+  await catatAktivitasAdmin(user, "Tambah terjual produk", `produk:${id}`, `${produk.nama} (+${tambahan} -> ${terjualBaru})`);
   redirect(`/admin?success=${encodeURIComponent(`Jumlah terjual ${produk.nama} ditambah +${tambahan} (total ${terjualBaru}).`)}`);
 }
 
 export async function terapkanDiskonProdukAdmin(id, formData) {
-  const supabase = await pastikanAdmin();
-  const { data: userData } = await supabase.auth.getUser();
+  const { supabase, user } = await pastikanAdminUser();
   if (!id) {
     redirect(`/admin/analitik?error=${encodeURIComponent("Produk tidak valid.")}`);
   }
@@ -476,14 +473,12 @@ export async function terapkanDiskonProdukAdmin(id, formData) {
     redirect(`/admin/analitik?error=${encodeURIComponent("Harga diskon gagal diperbarui.")}`);
   }
 
-  if (userData?.user) {
-    await catatAktivitasAdmin(
-      userData.user,
-      hargaDiskon ? "Terapkan diskon produk" : "Hapus diskon produk",
-      `produk:${id}`,
-      hargaDiskon ? `${produk.nama} -> Rp ${hargaDiskon}` : produk.nama,
-    );
-  }
+  await catatAktivitasAdmin(
+    user,
+    hargaDiskon ? "Terapkan diskon produk" : "Hapus diskon produk",
+    `produk:${id}`,
+    hargaDiskon ? `${produk.nama} -> Rp ${hargaDiskon}` : produk.nama,
+  );
   redirect(`/admin/analitik?success=${encodeURIComponent(hargaDiskon ? `Diskon untuk ${produk.nama} berhasil diterapkan.` : `Diskon untuk ${produk.nama} berhasil dihapus.`)}`);
 }
 
@@ -573,9 +568,13 @@ export async function tambahProdukAdmin(formData) {
     redirect(`/admin/produk/baru?error=${encodeURIComponent(pesan)}`);
   }
 
-  const varianError = product?.[0]?.id ? await simpanVarian(supabase, product[0].id, hasilVarian.data) : null;
+  const [varianError] = await Promise.all([
+    product?.[0]?.id && hasilVarian.data.length
+      ? simpanVarian(supabase, product[0].id, hasilVarian.data)
+      : Promise.resolve(null),
+    catatAktivitasAdmin(userData.user, "Tambah produk", "produk", nama),
+  ]);
   if (varianError) redirect(`/admin/produk/baru?error=${encodeURIComponent("Varian produk gagal disimpan.")}`);
-  await catatAktivitasAdmin(userData.user, "Tambah produk", "produk", nama);
   redirect(`/admin?success=${encodeURIComponent("Produk berhasil ditambahkan.")}`);
 }
 
@@ -602,13 +601,14 @@ export async function ubahProdukAdmin(id, formData) {
   if (userError || !userData.user) {
     redirect(`/admin/login?error=${encodeURIComponent("Sesi admin sudah berakhir. Silakan masuk kembali.")}`);
   }
-  await validasiKategoriProduk(supabase, formData, `/admin/produk/${id}/ubah`);
-
-  const { data: produkLama, error: produkLamaError } = await supabase
-    .from("produk")
-    .select("foto_url,foto_urls")
-    .eq("id", id)
-    .maybeSingle();
+  const [, { data: produkLama, error: produkLamaError }] = await Promise.all([
+    validasiKategoriProduk(supabase, formData, `/admin/produk/${id}/ubah`),
+    supabase
+      .from("produk")
+      .select("foto_url,foto_urls")
+      .eq("id", id)
+      .maybeSingle(),
+  ]);
   if (produkLamaError || !produkLama) {
     redirect(`/admin/produk/${id}/ubah?error=${encodeURIComponent("Produk tidak ditemukan.")}`);
   }
@@ -662,12 +662,12 @@ export async function ubahProdukAdmin(id, formData) {
     redirect(`/admin/produk/${id}/ubah?error=${encodeURIComponent(pesan)}`);
   }
 
-  if (fotoBaru) {
-    await hapusFotoProduk(String(formData.get("foto_url_lama") ?? ""));
-  }
-  const varianError = await simpanVarian(supabase, id, hasilVarian.data);
+  const [, varianError] = await Promise.all([
+    fotoBaru ? hapusFotoProduk(String(formData.get("foto_url_lama") ?? "")) : Promise.resolve(),
+    simpanVarian(supabase, id, hasilVarian.data),
+    catatAktivitasAdmin(userData.user, "Ubah produk", `produk:${id}`, nama),
+  ]);
   if (varianError) redirect(`/admin/produk/${id}/ubah?error=${encodeURIComponent("Varian produk gagal disimpan.")}`);
-  await catatAktivitasAdmin(userData.user, "Ubah produk", `produk:${id}`, nama);
   redirect(`/admin?success=${encodeURIComponent("Produk berhasil diubah.")}`);
 }
 
@@ -736,11 +736,16 @@ export async function kirimUlasan(formData) {
   redirect(`/produk/${produkId}?success=Ulasan%20dikirim%20dan%20menunggu%20moderasi.`);
 }
 
-async function pastikanAdmin() {
-  const auth = await createServerAuthClient();
-  const { data } = await auth.auth.getUser();
+async function pastikanAdminUser() {
+  const supabase = await createServerAuthClient();
+  const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/admin/login?error=Sesi%20admin%20sudah%20berakhir.");
-  return auth;
+  return { supabase, user: data.user };
+}
+
+async function pastikanAdmin() {
+  const { supabase } = await pastikanAdminUser();
+  return supabase;
 }
 
 export async function ubahStatusUlasan(id, formData) {
@@ -796,6 +801,7 @@ export async function simpanPengaturanToko(formData) {
     updated_at: new Date().toISOString(),
   });
   if (error) redirect(`/admin?error=${encodeURIComponent("Pengaturan toko gagal disimpan.")}`);
+  updateTag("pengaturan-toko");
   redirect(`/admin?success=${encodeURIComponent("Pengaturan toko berhasil disimpan.")}`);
 }
 
@@ -878,8 +884,7 @@ export async function hapusKategori(id) {
 }
 
 export async function tambahAdmin(formData) {
-  const supabase = await pastikanAdmin();
-  const { data: current } = await supabase.auth.getUser();
+  const { user } = await pastikanAdminUser();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
@@ -888,36 +893,33 @@ export async function tambahAdmin(formData) {
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error) redirect(`/admin/akun?error=${encodeURIComponent("Akun admin gagal dibuat. Pastikan email belum terdaftar.")}`);
-  await catatAktivitasAdmin(current.user, "Tambah akun admin", `admin:${data.user.id}`, email);
+  await catatAktivitasAdmin(user, "Tambah akun admin", `admin:${data.user.id}`, email);
   redirect(`/admin/akun?success=${encodeURIComponent("Akun admin berhasil ditambahkan.")}`);
 }
 
 export async function ubahStatusAdmin(id, formData) {
-  const supabase = await pastikanAdmin();
-  const { data: current } = await supabase.auth.getUser();
-  if (!id || id === current.user.id) redirect(`/admin/akun?error=${encodeURIComponent("Akun yang sedang digunakan tidak dapat dinonaktifkan.")}`);
+  const { user } = await pastikanAdminUser();
+  if (!id || id === user.id) redirect(`/admin/akun?error=${encodeURIComponent("Akun yang sedang digunakan tidak dapat dinonaktifkan.")}`);
   const nonaktif = formData.get("nonaktif") === "true";
   const admin = createSupabaseAdminClient();
   const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: nonaktif ? "876000h" : "none" });
   if (error) redirect(`/admin/akun?error=${encodeURIComponent("Status akun gagal diubah.")}`);
-  await catatAktivitasAdmin(current.user, nonaktif ? "Nonaktifkan akun admin" : "Aktifkan akun admin", `admin:${id}`);
+  await catatAktivitasAdmin(user, nonaktif ? "Nonaktifkan akun admin" : "Aktifkan akun admin", `admin:${id}`);
   redirect(`/admin/akun?success=${encodeURIComponent(nonaktif ? "Akun admin dinonaktifkan." : "Akun admin diaktifkan.")}`);
 }
 
 export async function hapusAdmin(id) {
-  const supabase = await pastikanAdmin();
-  const { data: current } = await supabase.auth.getUser();
-  if (!id || id === current.user.id) redirect(`/admin/akun?error=${encodeURIComponent("Akun yang sedang digunakan tidak dapat dihapus.")}`);
+  const { user } = await pastikanAdminUser();
+  if (!id || id === user.id) redirect(`/admin/akun?error=${encodeURIComponent("Akun yang sedang digunakan tidak dapat dihapus.")}`);
   const admin = createSupabaseAdminClient();
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) redirect(`/admin/akun?error=${encodeURIComponent("Akun admin gagal dihapus.")}`);
-  await catatAktivitasAdmin(current.user, "Hapus akun admin", `admin:${id}`);
+  await catatAktivitasAdmin(user, "Hapus akun admin", `admin:${id}`);
   redirect(`/admin/akun?success=${encodeURIComponent("Akun admin berhasil dihapus.")}`);
 }
 
 export async function imporProdukCSV(formData) {
-  const supabase = await pastikanAdmin();
-  const { data: current } = await supabase.auth.getUser();
+  const { supabase, user } = await pastikanAdminUser();
   const file = formData.get("file");
   if (!file || typeof file === "string" || file.size === 0) redirect(hasilImpor({ error: "Pilih file CSV terlebih dahulu." }));
   if (file.size > 2 * 1024 * 1024) redirect(hasilImpor({ error: "Ukuran CSV maksimal 2 MB." }));
@@ -958,7 +960,7 @@ export async function imporProdukCSV(formData) {
   }
   const { error } = await supabase.from("produk").insert(produk);
   if (error) redirect(hasilImpor({ error: "Data CSV gagal disimpan. Periksa format kolom dan data.", valid: 0, gagal: rows.length }));
-  await catatAktivitasAdmin(current.user, "Impor produk CSV", "produk", `${produk.length} produk`);
+  await catatAktivitasAdmin(user, "Impor produk CSV", "produk", `${produk.length} produk`);
   const ringkasan = `Berhasil mengimpor ${produk.length} produk${errors.length ? `; ${errors.length} baris ditolak.` : "."}`;
   redirect(hasilImpor({ success: ringkasan, detail: errors.slice(0, 8).join(" | "), valid: produk.length, gagal: errors.length }));
 }
