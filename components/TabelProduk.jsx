@@ -5,6 +5,7 @@ import Tombol from "@/components/Tombol";
 import { hapusProdukAdmin, hapusProdukTerpilihAdmin, ubahStatusProdukAdmin, ubahUrutanProdukAdmin } from "@/app/admin/actions";
 import { useState } from "react";
 import GambarProduk from "@/components/GambarProduk";
+import { daftarGilinganProduk } from "@/lib/gilingan";
 
 export default function TabelProduk({ daftarProduk }) {
   const [terpilih, setTerpilih] = useState([]);
@@ -68,10 +69,17 @@ export default function TabelProduk({ daftarProduk }) {
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-garis bg-permukaan">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-garis bg-permukaan">
                     <GambarProduk produk={produk} alt="" className="h-full w-full object-contain" />
                   </div>
-                  <span className="font-bold">{produk.nama}</span>
+                  <div className="min-w-0">
+                    <span className="font-bold">{produk.nama}</span>
+                    {daftarGilinganProduk(produk).length ? (
+                      <p className="mt-0.5 text-xs text-teks-lembut">
+                        Grind: {daftarGilinganProduk(produk).join(", ")}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
               </td>
               <td className="px-4 py-3 text-teks-lembut">{produk.kategori}</td>

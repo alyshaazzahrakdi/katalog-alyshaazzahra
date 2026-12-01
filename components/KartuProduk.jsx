@@ -5,8 +5,10 @@ import { TombolTambahKeranjang } from "@/components/Keranjang";
 import TombolFavorit from "@/components/TombolFavorit";
 import TombolBandingkan from "@/components/TombolBandingkan";
 import { slugKategori } from "@/lib/kategori";
+import { daftarGilinganProduk } from "@/lib/gilingan";
 
 export default function KartuProduk({ produk }) {
+  const daftarGilingan = daftarGilinganProduk(produk);
   return (
     <div className="group flex flex-col overflow-hidden rounded-3xl border border-garis bg-latar shadow-sm transition duration-300 hover:-translate-y-1 hover:border-utama/40 hover:shadow-[0_16px_35px_rgba(31,107,79,0.12)]">
       <div className="relative aspect-[4/3] overflow-hidden bg-permukaan">
@@ -22,6 +24,11 @@ export default function KartuProduk({ produk }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
         <div className="flex min-w-0 flex-col items-stretch gap-2 min-[400px]:flex-row min-[400px]:items-start min-[400px]:justify-between"><h3 className="min-w-0 break-words font-bold leading-snug transition-colors group-hover:text-utama">{produk.nama}</h3><TombolFavorit id={produk.id} /></div>
+        {daftarGilingan.length ? (
+          <p className="text-xs leading-5 text-teks-lembut">
+            <span className="font-semibold text-teks">Grind / Giling:</span> {daftarGilingan.join(" · ")}
+          </p>
+        ) : null}
         <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div className="min-w-0"><p className="truncate text-sm font-extrabold text-harga">{formatRupiah(produk.harga_diskon || produk.harga)}</p>{produk.harga_diskon ? <del className="text-xs text-teks-lembut">{formatRupiah(produk.harga)}</del> : null}</div>
           <Link href={`/produk/${produk.id}`} className="text-right text-xs font-semibold text-teks-lembut transition-colors hover:text-utama">

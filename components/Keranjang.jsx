@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { formatRupiah } from "@/lib/format";
+import { daftarGilinganProduk } from "@/lib/gilingan";
 import { normalisasiNomorWhatsApp } from "@/lib/toko";
 
 const KeranjangContext = createContext(null);
@@ -26,10 +27,27 @@ export function KeranjangProvider({ children, toko }) {
   }, [items]);
 
   function tambah(produk) {
+    const daftarGilingan = daftarGilinganProduk(produk);
     setItems((sebelumnya) => {
       const ada = sebelumnya.find((item) => item.id === produk.id);
-      if (ada) return sebelumnya.map((item) => item.id === produk.id ? { ...item, jumlah: item.jumlah + 1 } : item);
-      return [...sebelumnya, { id: produk.id, nama: produk.nama, harga: produk.harga_diskon || produk.harga, jumlah: 1 }];
+      if (ada) {
+        return sebelumnya.map((item) => (
+          item.id === produk.id
+            ? { ...item, jumlah: item.jumlah + 1, daftarGilingan: daftarGilingan.length ? daftarGilingan : item.daftarGilingan }
+            : item
+        ));
+      }
+      return [
+        ...sebelumnya,
+        {
+          id: produk.id,
+          nama: produk.nama,
+          harga: produk.harga_diskon || produk.harga,
+          jumlah: 1,
+          daftarGilingan,
+          gilingan: daftarGilingan[0] || "",
+        },
+      ];
     });
     setBuka(true);
   }
@@ -42,6 +60,10 @@ export function KeranjangProvider({ children, toko }) {
     setItems((sebelumnya) => sebelumnya.map((item) => item.id === id ? { ...item, jumlah } : item));
   }
 
+  function ubahGilingan(id, gilingan) {
+    setItems((sebelumnya) => sebelumnya.map((item) => item.id === id ? { ...item, gilingan } : item));
+  }
+
   function hapusItem(id) {
     setItems((sebelumnya) => sebelumnya.filter((item) => item.id !== id));
   }
@@ -49,7 +71,7 @@ export function KeranjangProvider({ children, toko }) {
   const totalItem = items.reduce((total, item) => total + item.jumlah, 0);
   const totalHarga = items.reduce((total, item) => total + item.harga * item.jumlah, 0);
   const nomorWhatsApp = normalisasiNomorWhatsApp(toko?.nomorWhatsApp);
-  const pesan = `Halo, saya ingin memesan:\n${items.map((item) => `- ${item.nama} x${item.jumlah} (${formatRupiah(item.harga * item.jumlah)})`).join("\n")}`;
+  const pesan = `Halo, saya ingin memesan:\n${items.map((item) => `- ${item.nama}${item.gilingan ? ` (${item.gilingan})` : ""} x${item.jumlah} (${formatRupiah(item.harga * item.jumlah)})`).join("\n")}`;
 
   return (
     <KeranjangContext.Provider value={{ tambah }}>
@@ -61,19 +83,34 @@ export function KeranjangProvider({ children, toko }) {
               <h2 className="font-extrabold">Keranjang</h2>
               <button onClick={() => setBuka(false)} className="text-teks-lembut">Tutup</button>
             </div>
-            <div className="my-3 flex max-h-52 flex-col gap-3 overflow-y-auto">
+            <div className="my-3 flex max-h-60 flex-col gap-3 overflow-y-auto">
               {items.length ? items.map((item) => (
-                <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{item.nama}</p>
-                    <p className="text-xs text-teks-lembut">{formatRupiah(item.harga * item.jumlah)}</p>
+                <div key={item.id} className="flex flex-col gap-1.5 border-b border-garis pb-2.5 last:border-b-0 last:pb-0 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{item.nama}</p>
+                      <p className="text-xs text-teks-lembut">{formatRupiah(item.harga * item.jumlah)}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button type="button" aria-label={`Kurangi jumlah ${item.nama}`} onClick={() => ubahJumlah(item.id, item.jumlah - 1)} className="h-7 w-7 rounded border border-garis font-bold">−</button>
+                      <span className="w-6 text-center">{item.jumlah}</span>
+                      <button type="button" aria-label={`Tambah jumlah ${item.nama}`} onClick={() => ubahJumlah(item.id, item.jumlah + 1)} className="h-7 w-7 rounded border border-garis font-bold">+</button>
+                      <button type="button" aria-label={`Hapus ${item.nama} dari keranjang`} onClick={() => hapusItem(item.id)} className="ml-1 px-1 text-bahaya hover:underline">Hapus</button>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button type="button" aria-label={`Kurangi jumlah ${item.nama}`} onClick={() => ubahJumlah(item.id, item.jumlah - 1)} className="h-7 w-7 rounded border border-garis font-bold">−</button>
-                    <span className="w-6 text-center">{item.jumlah}</span>
-                    <button type="button" aria-label={`Tambah jumlah ${item.nama}`} onClick={() => ubahJumlah(item.id, item.jumlah + 1)} className="h-7 w-7 rounded border border-garis font-bold">+</button>
-                    <button type="button" aria-label={`Hapus ${item.nama} dari keranjang`} onClick={() => hapusItem(item.id)} className="ml-1 px-1 text-bahaya hover:underline">Hapus</button>
-                  </div>
+                  {item.daftarGilingan?.length ? (
+                    <label className="flex items-center gap-2 text-xs text-teks-lembut">
+                      <span>Grind:</span>
+                      <select
+                        value={item.gilingan || ""}
+                        onChange={(event) => ubahGilingan(item.id, event.target.value)}
+                        className="min-w-0 flex-1 rounded border border-garis bg-latar px-2 py-1 text-xs text-teks"
+                      >
+                        <option value="">Pilih gilingan</option>
+                        {item.daftarGilingan.map((g) => <option key={g} value={g}>{g}</option>)}
+                      </select>
+                    </label>
+                  ) : null}
                 </div>
               )) : <p className="text-sm text-teks-lembut">Keranjang masih kosong.</p>}
             </div>

@@ -3,6 +3,7 @@
 import Input from "@/components/Input";
 import Tombol from "@/components/Tombol";
 import { buatDeskripsiAI } from "@/app/admin/actions";
+import { daftarGilinganProduk, PILIHAN_GILINGAN_STANDAR } from "@/lib/gilingan";
 import { useActionState, useEffect } from "react";
 
 // Dipakai untuk tambah produk (US-08) dan ubah produk (US-09). Keduanya bonus di jalur offline.
@@ -10,6 +11,14 @@ import { useActionState, useEffect } from "react";
 export default function FormProduk({ produk = {}, kategori = [], nilaiForm = {}, errors = {}, labelTombol, action }) {
   const [state, generateDescription, pending] = useActionState(buatDeskripsiAI, {});
   const nilai = (nama) => Object.prototype.hasOwnProperty.call(nilaiForm, nama) ? nilaiForm[nama] : produk[nama];
+  const gilinganAktif = Object.prototype.hasOwnProperty.call(nilaiForm, "gilingan")
+    ? daftarGilinganProduk({ gilingan: nilaiForm.gilingan })
+    : produk.id
+      ? daftarGilinganProduk(produk)
+      : PILIHAN_GILINGAN_STANDAR;
+  const gilinganTambahanDefault = gilinganAktif
+    .filter((item) => !PILIHAN_GILINGAN_STANDAR.includes(item))
+    .join(", ");
   useEffect(() => {
     if (state.description) document.getElementById("deskripsi-produk").value = state.description;
   }, [state.description]);
@@ -56,6 +65,30 @@ export default function FormProduk({ produk = {}, kategori = [], nilaiForm = {},
         Format gambar yang didukung: JPG, PNG, GIF, WEBP, BMP, TIFF, atau AVIF. Maksimal 5 MB. File Word, PHP, dan file palsu akan ditolak.
       </p>
       <Input label="Varian ukuran dan harga (satu per baris: Nama|Harga)" name="varian" textarea placeholder={"250 g|25000\n500 g|45000"} defaultValue={nilaiForm.varian ?? (Array.isArray(produk.varian_produk) ? produk.varian_produk.map((item) => `${item.nama}|${item.harga}`).join("\n") : "")} error={errors.varian} />
+      <div className="flex flex-col gap-2 rounded-xl border border-garis bg-permukaan/50 p-4">
+        <p className="text-sm font-bold text-utama">Grind / Giling</p>
+        <p className="text-xs text-teks-lembut">Pilih jenis gilingan yang tersedia untuk produk ini atau tambahkan keterangan lain.</p>
+        <div className="mt-1 grid gap-2 sm:grid-cols-2">
+          {PILIHAN_GILINGAN_STANDAR.map((pilihan) => (
+            <label key={pilihan} className="flex items-center gap-2 rounded-lg border border-garis bg-latar px-3 py-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                name="gilingan_pilihan"
+                value={pilihan}
+                defaultChecked={gilinganAktif.includes(pilihan)}
+                className="h-4 w-4 accent-utama"
+              />
+              <span>{pilihan}</span>
+            </label>
+          ))}
+        </div>
+        <Input
+          label="Tambah keterangan Grind / Giling lain (opsional, pisahkan koma)"
+          name="gilingan_tambahan"
+          placeholder="Contoh: Extra Fine / Espresso, Tubruk"
+          defaultValue={gilinganTambahanDefault}
+        />
+      </div>
       <p className="text-sm font-bold text-utama">Stok dan promosi</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Status stok" name="status" defaultValue={nilai("status") || "tersedia"} />

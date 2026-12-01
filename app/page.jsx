@@ -34,12 +34,12 @@ export default async function HalamanKatalog({ searchParams }) {
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    const query = supabase
-      .from("produk")
-      .select("id,nama,harga,harga_diskon,kategori,foto_url,foto_urls,badge,status,stok,urutan,created_at")
-      .eq("aktif", true);
-    if (cari) query.ilike("nama", `%${cari}%`);
-    if (kategori) query.eq("kategori", kategori);
+    const buatQueryProduk = (kolom) => {
+      const q = supabase.from("produk").select(kolom).eq("aktif", true);
+      if (cari) q.ilike("nama", `%${cari}%`);
+      if (kategori) q.eq("kategori", kategori);
+      return q;
+    };
     const countQuery = supabase.from("produk").select("id", { count: "exact", head: true }).eq("aktif", true);
     if (cari) countQuery.ilike("nama", `%${cari}%`);
     if (kategori) countQuery.eq("kategori", kategori);
@@ -50,10 +50,18 @@ export default async function HalamanKatalog({ searchParams }) {
     jumlahHalaman = Math.max(1, Math.ceil(totalProduk / ukuranHalaman));
     halaman = Math.min(halamanDiminta, jumlahHalaman);
     const awal = (halaman - 1) * ukuranHalaman;
-    const { data, error } = await query
+    const kolomDasar = "id,nama,harga,harga_diskon,kategori,foto_url,foto_urls,badge,status,stok,urutan,created_at";
+    let { data, error } = await buatQueryProduk(`${kolomDasar},gilingan`)
       .order(urutkan === "termurah" || urutkan === "termahal" ? "harga" : "urutan", { ascending: urutkan !== "termahal" })
       .order("created_at", { ascending: false })
       .range(awal, awal + ukuranHalaman - 1);
+
+    if (error && (error.code === "42703" || error.message?.includes("gilingan"))) {
+      ({ data, error } = await buatQueryProduk(kolomDasar)
+        .order(urutkan === "termurah" || urutkan === "termahal" ? "harga" : "urutan", { ascending: urutkan !== "termahal" })
+        .order("created_at", { ascending: false })
+        .range(awal, awal + ukuranHalaman - 1));
+    }
 
     if (error) {
       throw error;

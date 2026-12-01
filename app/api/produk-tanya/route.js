@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { daftarGilinganProduk } from "@/lib/gilingan";
 
 const batasPertanyaan = new Map();
 const JENDELA_RATE_LIMIT = 15 * 60 * 1000;
@@ -44,14 +45,24 @@ export async function POST(request) {
     return NextResponse.json({ error: "Asisten AI sedang tidak tersedia." }, { status: 503 });
   }
 
-  const { data: produk, error } = await createServerSupabaseClient()
+  const supabase = createServerSupabaseClient();
+  let { data: produk, error } = await supabase
     .from("produk")
-    .select("nama,harga,harga_diskon,kategori,status,stok,deskripsi")
+    .select("nama,harga,harga_diskon,kategori,gilingan,status,stok,deskripsi")
     .eq("id", produkId)
     .eq("aktif", true)
     .maybeSingle();
+  if (error && (error.code === "42703" || error.message?.includes("gilingan"))) {
+    ({ data: produk, error } = await supabase
+      .from("produk")
+      .select("nama,harga,harga_diskon,kategori,status,stok,deskripsi")
+      .eq("id", produkId)
+      .eq("aktif", true)
+      .maybeSingle());
+  }
   if (error || !produk) return NextResponse.json({ error: "Produk tidak ditemukan." }, { status: 404 });
 
+  const daftarGilingan = daftarGilinganProduk(produk);
   const prompt = [
     "Anda adalah asisten katalog UMKM.",
     "Jawab hanya berdasarkan data produk berikut. Jika informasi tidak tersedia, katakan bahwa informasinya belum tersedia dan arahkan pembeli bertanya melalui WhatsApp.",
@@ -59,6 +70,7 @@ export async function POST(request) {
     "Jawab dalam bahasa Indonesia, singkat dan ramah, maksimal 3 kalimat.",
     `Produk: ${produk.nama}`,
     `Kategori: ${produk.kategori || "Tidak ada"}`,
+    `Grind / Giling: ${daftarGilingan.length ? daftarGilingan.join(", ") : "Tidak ada"}`,
     `Harga: ${produk.harga_diskon || produk.harga}`,
     `Status stok: ${produk.status}`,
     `Jumlah stok: ${produk.stok ?? "Tidak tersedia"}`,

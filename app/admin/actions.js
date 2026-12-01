@@ -9,6 +9,7 @@ import { cookies } from "next/headers";
 import { RECOVERY_COOKIE_NAME } from "@/lib/supabase/recovery";
 import { verifikasiCaptchaAngka } from "@/lib/captcha";
 import { ambilIdGoogleDrive } from "@/lib/foto";
+import { parseGilinganForm, parseGilinganTeks, PILIHAN_GILINGAN_STANDAR } from "@/lib/gilingan";
 
 const BUCKET_FOTO_PRODUK = "produk";
 const UKURAN_MAKSIMAL_FOTO = 5 * 1024 * 1024;
@@ -104,6 +105,7 @@ function redirectValidasiProduk(path, formData, errors) {
     const value = formData.get(field);
     if (typeof value === "string") query.set(field, value);
   });
+  query.set("gilingan", parseGilinganForm(formData).join("\n"));
   redirect(`${path}?${query.toString()}`);
 }
 
@@ -455,25 +457,30 @@ export async function tambahProdukAdmin(formData) {
   }
   const daftarFoto = [...fotoUpload.map((foto) => foto.url), ...ambilLinkFoto(formData)];
   const foto = fotoUpload[0];
+  const gilingan = parseGilinganForm(formData);
   const { data: product, error } = await supabase.from("produk").insert({
     nama,
     harga,
     kategori: String(formData.get("kategori") ?? "").trim() || null,
     foto_url: foto?.url || normalisasiUrlFoto(formData.get("foto_url")) || daftarFoto[0] || null,
     foto_urls: daftarFoto,
+    gilingan,
     status: stok === 0 ? "habis" : "tersedia",
     stok,
     harga_diskon: Number(formData.get("harga_diskon")) > 0 ? Number(formData.get("harga_diskon")) : null,
     badge: String(formData.get("badge") ?? "").trim() || null,
     deskripsi: String(formData.get("deskripsi") ?? "").trim() || null,
-  });
+  }).select("id");
 
   if (error) {
     await hapusFotoProduk(foto?.url);
-    redirect(`/admin/produk/baru?error=${encodeURIComponent("Produk gagal disimpan. Silakan coba lagi.")}`);
+    const pesan = error.code === "42703" || error.message?.includes("gilingan")
+      ? "Kolom gilingan belum ada di database. Jalankan docs/migrasi-gilingan.sql di Supabase SQL Editor."
+      : "Produk gagal disimpan. Silakan coba lagi.";
+    redirect(`/admin/produk/baru?error=${encodeURIComponent(pesan)}`);
   }
 
-  const varianError = await simpanVarian(supabase, product[0].id, hasilVarian.data);
+  const varianError = product?.[0]?.id ? await simpanVarian(supabase, product[0].id, hasilVarian.data) : null;
   if (varianError) redirect(`/admin/produk/baru?error=${encodeURIComponent("Varian produk gagal disimpan.")}`);
   await catatAktivitasAdmin(userData.user, "Tambah produk", "produk", nama);
   redirect(`/admin?success=${encodeURIComponent("Produk berhasil ditambahkan.")}`);
@@ -532,6 +539,7 @@ export async function ubahProdukAdmin(id, formData) {
     ...fotoTambahan,
     ...daftarFotoLama,
   ].filter(Boolean))];
+  const gilingan = parseGilinganForm(formData);
   const { error } = await supabase
     .from("produk")
     .update({
@@ -540,6 +548,7 @@ export async function ubahProdukAdmin(id, formData) {
       kategori: String(formData.get("kategori") ?? "").trim() || null,
       foto_url: fotoBaru?.url || fotoLama || daftarFoto[0] || null,
       foto_urls: daftarFoto,
+      gilingan,
       status: stok === 0 ? "habis" : "tersedia",
       stok,
       harga_diskon: Number(formData.get("harga_diskon")) > 0 ? Number(formData.get("harga_diskon")) : null,
@@ -550,7 +559,10 @@ export async function ubahProdukAdmin(id, formData) {
 
   if (error) {
     await hapusFotoProduk(fotoBaru?.url);
-    redirect(`/admin/produk/${id}/ubah?error=${encodeURIComponent("Produk gagal diubah. Silakan coba lagi.")}`);
+    const pesan = error.code === "42703" || error.message?.includes("gilingan")
+      ? "Kolom gilingan belum ada di database. Jalankan docs/migrasi-gilingan.sql di Supabase SQL Editor."
+      : "Produk gagal diubah. Silakan coba lagi.";
+    redirect(`/admin/produk/${id}/ubah?error=${encodeURIComponent(pesan)}`);
   }
 
   if (fotoBaru) {
@@ -833,6 +845,7 @@ export async function imporProdukCSV(formData) {
       kategori: data.kategori.trim() || null,
       deskripsi: data.deskripsi.trim() || null,
       foto_url: normalisasiUrlFoto(data.foto_url) || null,
+      gilingan: header.includes("gilingan") ? parseGilinganTeks(data.gilingan) : PILIHAN_GILINGAN_STANDAR,
       status: ["tersedia", "habis"].includes(data.status) ? data.status : "tersedia",
       harga_diskon: Number(data.harga_diskon) > 0 ? Number(data.harga_diskon) : null,
       badge: data.badge.trim() || null,

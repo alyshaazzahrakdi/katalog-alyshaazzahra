@@ -13,6 +13,7 @@ import CatatProdukDilihat from "@/components/CatatProdukDilihat";
 import { kirimUlasan } from "@/app/admin/actions";
 import { ambilPengaturanToko } from "@/lib/toko-server";
 import { slugKategori } from "@/lib/kategori";
+import { daftarGilinganProduk } from "@/lib/gilingan";
 import AsistenProduk from "@/components/AsistenProduk";
 
 export const dynamic = "force-dynamic";
@@ -78,6 +79,7 @@ export default async function HalamanDetailProduk({ params, searchParams }) {
   produk.varian_produk = varianProduk ?? [];
   const { data: ulasan } = await supabase.from("ulasan").select("id,nama,rating,komentar,created_at").eq("produk_id", id).eq("tampil", true).order("created_at", { ascending: false });
   const rataRata = ulasan?.length ? (ulasan.reduce((sum, item) => sum + item.rating, 0) / ulasan.length).toFixed(1) : null;
+  const daftarGilingan = daftarGilinganProduk(produk);
 
   return (
     <article className="py-4 sm:py-6">
@@ -106,6 +108,18 @@ export default async function HalamanDetailProduk({ params, searchParams }) {
           <p className="max-w-prose leading-7 text-teks-lembut">
             {produk.deskripsi || "Produk pilihan dengan kualitas terbaik dari toko kami."}
           </p>
+          {daftarGilingan.length ? (
+            <div className="mt-4">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-utama">Grind / Giling tersedia</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {daftarGilingan.map((item) => (
+                  <span key={item} className="rounded-full border border-garis bg-permukaan px-3 py-1 text-xs font-semibold text-teks">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div className="mt-5">
             <TombolWhatsApp produk={produk} toko={toko} />
           </div>
