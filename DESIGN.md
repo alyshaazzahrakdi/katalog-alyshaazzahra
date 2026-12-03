@@ -72,6 +72,16 @@ Variasi komponen:
 - Elemen mengambang keranjang berjarak `bottom-3`/`bottom-4` dari tepi layar.
 - Hindari teks tipis, warna tanpa kontras, atau kontrol yang terlalu sempit untuk sentuhan.
 
+## PWA dan tampilan offline
+
+- Aplikasi dapat dipasang seperti aplikasi di layar utama melalui web app manifest.
+- Manifest memakai tampilan `standalone`, orientasi portrait, warna tema `utama`, ikon 192 px dan 512 px, serta pintasan favorit dan tentang toko.
+- Jaga area UI utama agar tetap aman di layar perangkat, khususnya header, tombol WhatsApp, filter, navigasi admin, dan tombol keranjang mengambang.
+- Di mode terpasang, jangan menambahkan navigasi browser palsu. Gunakan header dan tombol aplikasi yang sudah konsisten.
+- Jika koneksi terputus, tampilkan halaman offline berbahasa Indonesia dengan pesan singkat, tombol muat ulang, dan tombol kembali ke beranda.
+- Pesan offline dan halaman notifikasi PWA harus menggunakan token warna, komponen `Tombol`, dan gaya responsif yang sama seperti halaman lain.
+- Jangan menampilkan notifikasi offline sebagai halaman error teknis atau memperlihatkan detail cache, service worker, atau nama file internal.
+
 ## Pola halaman
 
 - Halaman beranda memakai section hero hijau dengan sudut membulat, teks putih, lingkaran dekoratif, nama toko, tagline, jam buka, dan aksi WhatsApp.
