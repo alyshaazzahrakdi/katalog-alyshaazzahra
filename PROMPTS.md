@@ -402,24 +402,6 @@ Catatan ini merekam prompt penting selama pembangunan aplikasi. Versi jurnal ini
 
 **Perbaikan:** Rate limit dasar, timeout 10 detik, mode fallback, dan pesan error khusus ditambahkan.
 
-## Debugging dan pemeliharaan
-
-### Migrasi database US-44 sampai US-46
-
-**Prompt:** Tambahkan tabel log aktivitas tanpa mengubah schema atau menonaktifkan RLS.
-
-**Hasil:** `docs/migrasi-us44-us46.sql` membuat `log_aktivitas_admin` dan policy baca untuk admin.
-
-**Perbaikan:** UI memberi petunjuk jalankan migrasi jika tabel belum tersedia.
-
-### Migrasi US-47 sampai US-49
-
-**Prompt:** Tambahkan urutan produk, tabel varian, dan indeks yang diperlukan.
-
-**Hasil:** `docs/migrasi-us47-us49.sql` menambah `produk.urutan`, tabel `varian_produk`, policy RLS, dan indeks.
-
-**Perbaikan:** Query tetap memiliki fallback jika migrasi baru belum dijalankan.
-
 ### Keamanan dan konsistensi
 
 **Prompt:** Pastikan akses Supabase dan environment variable sesuai aturan proyek.
@@ -428,13 +410,7 @@ Catatan ini merekam prompt penting selama pembangunan aplikasi. Versi jurnal ini
 
 **Perbaikan:** Menggunakan koneksi rahasia untuk pembacaan publik dan koneksi sesi untuk aksi admin.
 
-## [SENDIRI] Ringkasan versi aplikasi
 
-**Prompt:** Perbarui jurnal prompt sesuai implementasi aplikasi versi terbaru.
-
-**Hasil:** Jurnal mencakup seluruh US-01 sampai US-50, fitur migrasi, keamanan, dan komponen terbaru.
-
-**Perbaikan:** PROMPTS.md tetap dapat dipakai sebagai bukti proses, pengujian, dan bahan laporan workshop.
 
 ## Tentang aplikasi
 
