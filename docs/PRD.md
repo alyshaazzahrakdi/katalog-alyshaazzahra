@@ -90,6 +90,62 @@ admin untuk mengelola katalog, toko, akun admin, dan aktivitas operasional.
 - Admin dengan login, proteksi rute, CRUD produk, upload foto, impor atau ekspor
   CSV, pengaturan toko, banner, status produk, urutan tampil, dashboard, ulasan,
   akun admin, dan log aktivitas.
+- Analitik admin untuk kunjungan halaman produk, klik WhatsApp, konversi klik,
+  peringkat produk, dan analisa pemberian diskon.
+- Pengelolaan harga diskon dari dashboard analitik, termasuk rekomendasi harga,
+  penerapan diskon, dan penghapusan diskon.
+
+## Analitik dan diskon untuk Toko Beans Coffee
+
+Fitur ini mendukung pemilik Toko Beans Coffee dalam mengelola katalog kopi secara
+operasional dari ponsel berdasarkan data minat produk yang tersedia di aplikasi.
+
+### Analitik kunjungan dan pemesanan
+
+- Admin dapat membuka halaman analitik setelah login.
+- Sistem mencatat kunjungan setiap pembeli ke halaman detail produk.
+- Sistem mencatat klik tombol WhatsApp yang terkait dengan produk atau keranjang.
+- Dashboard menampilkan total kunjungan produk, total klik WhatsApp, produk paling
+  diminati, dan produk dengan interaksi paling sedikit.
+- Admin dapat mengurutkan daftar produk berdasarkan total interaksi terbanyak atau
+  paling sedikit, klik WhatsApp terbanyak, atau kunjungan terbanyak.
+- Tampilan per produk menampilkan jumlah kunjungan, jumlah klik WhatsApp,
+  persentase konversi dari kunjungan ke klik WhatsApp, jumlah terjual, dan sisa stok.
+- Untuk produk atau data yang belum memiliki record kunjungan, dashboard tetap dapat
+  menampilkan record yang tersedia dari klik WhatsApp.
+- Halaman analitik tidak dapat diakses melalui rute admin oleh pengguna yang belum
+  login.
+
+### Analisa dan pengelolaan diskon
+
+- Sistem menganalisis data kunjungan, klik WhatsApp, jumlah terjual, stok, status
+  aktif, dan status stok untuk memberi rekomendasi diskon.
+- Prioritas rekomendasi dibedakan menjadi produk yang disarankan diskon, produk
+  yang sudah memiliki diskon, produk yang disarankan dipertahankan, dan produk
+  yang tidak disarankan didiskon karena stok habis atau produk nonaktif.
+- Rekomendasi menunjukkan harga normal, harga diskon yang aktif, harga diskon
+  yang disarankan, persentase potongan, serta alasan singkat.
+- Admin dapat menerapkan atau mengubah harga diskon langsung dari halaman analitik.
+- Harga diskon wajib bernilai lebih besar dari nol dan tidak boleh sama dengan atau
+  lebih besar dari harga normal.
+- Admin dapat menghapus diskon aktif sehingga produk kembali menggunakan harga normal.
+- Perubahan diskon divalidasi dan disimpan melalui Server Action yang memeriksa login.
+- Harga diskon yang diterapkan harus langsung tampil pada kartu katalog dan halaman
+  detail produk yang aktif.
+- Rekomendasi diskon bersifat keputusan bantu bagi pemilik dan tidak mengubah harga
+  atau stok secara otomatis.
+
+### Kriteria berhasil analitik dan diskon
+
+- Admin dapat melihat minat produk melalui kunjungan dan klik WhatsApp.
+- Peringkat produk dapat diurutkan sesuai pilihan analitik.
+- Perbandingan kunjungan, klik, penjualan, dan stok dapat dibaca dari HP.
+- Sistem dapat memberi rekomendasi diskon yang logis berdasarkan data saat ini.
+- Admin dapat menerapkan atau menghapus diskon, dan perubahan terlihat di katalog publik.
+- Semua pencatatan kunjungan dan klik tidak memerlukan login pembeli.
+- Semua pengubahan diskon hanya dapat dilakukan oleh admin yang sudah login.
+- Jika tabel kunjungan belum tersedia, aplikasi menampilkan petunjuk migrasi dan tetap
+  menampilkan data yang sudah ada.
 
 ## Di luar ruang lingkup
 
